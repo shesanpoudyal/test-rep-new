@@ -1,0 +1,261 @@
+Plaintext
+# ROLE & CONTEXT
+You are an expert Automation Architect specializing in Playwright Java 17 and Cucumber BDD. 
+Your task is to generate a clean-room, highly maintainable, declarative orchestration framework layer that sits on top of our existing corporate automation platform. 
+
+CRITICAL CONSTRAINT: A previous YAML framework was rejected by the team because it was too complex, convoluted, and heavily reliant on advanced Java mechanics like reflection and dynamic class loading. This framework MUST be built using ONLY foundational, junior-level Java 17 concepts (procedural for-loops, flat Maps, standard static methods, and explicit switch-case statements). It must be dead-simple for any QA engineer to extend, debug, and maintain.
+
+# EXTRA HIGH OBSERVABILITY
+Wrap the core execution loop in a strict try-catch block. If an interaction or assertion fails, explicitly intercept the exception and print the exact failing HOCON step dictionary to System.err before throwing the failure:
+System.err.println("❌ ERROR OCCURRED AT HOCON STEP: " + currentStepMap);
+
+---
+
+# SECTION 1: EXPECTED PROJECT DIRECTORY STRUCTURE
+Generate production-ready code that fits seamlessly into this flat, modular Maven layout:
+
+src/
+└── test/
+    ├── java/com/barclaycard/automation/
+    │   ├── locators/ # Domain-Driven Element Maps (No Page Factory, no magic)
+    │   │   ├── FormLocators.java
+    │   │   ├── SimulatorLocators.java
+    │   │   ├── VerificationLocators.java
+    │   │   └── DecisionLocators.java
+    │   ├── engine/   # Core Procedural Execution Engine
+    │   │   ├── SimpleFlowRunner.java
+    │   │   ├── UIAction.java
+    │   │   └── UIValidator.java
+    │   ├── util/     # Technical Utility Operations
+    │   │   ├── WebUtil.java
+    │   │   ├── NetworkUtil.java
+    │   │   ├── AnalyticsUtil.java  # Skeleton for future Adobe validation
+    │   │   └── VisualUtil.java     # Skeleton for future image pixel-diffing
+    │   └── steps/    # Cucumber Step Definitions
+    │       └── ExecutionSteps.java
+    └── resources/
+        ├── flows/    # Declarative step lists & data profiles (.conf format)
+        │   ├── test-data.conf
+        │   ├── stepped.conf
+        │   ├── prequal.conf
+        │   ├── prove_flow.conf
+        │   └── flow5.conf
+        └── features/ # Gherkin features with DataTables
+            └── application_flows.feature
+
+---
+
+# SECTION 2: SPECIFIC CLASS BLUEPRINTS & CODE INTENTS
+
+Please generate the complete source code for each file following these exact code patterns and structural intents:
+
+### [locators/ package]
+Every locator class must return a plain, flat `Map<String, Locator>` mapping user-friendly string keys directly to Playwright accessibility-first selectors. Do not wrap locators in custom objects.
+Example Implementation Standard:
+```java
+public class VerificationLocators {
+    public static Map<String, Locator> getElements(Page page) {
+        Map<String, Locator> locators = new java.util.LinkedHashMap<>();
+        locators.put("provePhone", page.getByLabel("Phone Number"));
+        locators.put("eConsent", page.getByRole(AriaRole.CHECKBOX, new Page.GetByRoleOptions().setName("Accept eConsent")));
+        locators.put("hawaiiBranchId", page.getByLabel("Hawaii Branch Identifier"));
+        return locators;
+    }
+}
+Generate identical map-returning structures for:
+FormLocators: Core card application fields (firstName, ssn, income, etc.).
+SimulatorLocators: Partner configuration dropdowns, environment selectors, prefill buttons.
+DecisionLocators: Post-submit validation items (cardArtImage, successBanner, cmaText, limitLabel).
+[engine/UIAction.java]
+A collection of static, defensive wrapper methods using native Playwright auto-wait and scroll-into-view capabilities. No hardcoded thread sleeps allowed.
+Example Implementation Standard:
+Java
+public class UIAction {
+    public static void fillInput(Locator element, String expectedValue) {
+        element.scrollIntoViewIfNeeded();
+        element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        
+        // Smart Prefill Handling: Check if current input matches expected value to skip redundant typing
+        String currentValue = element.inputValue();
+        if (currentValue != null && currentValue.equals(expectedValue)) { return; }
+        
+        element.fill(expectedValue);
+    }
+    public static void checkElement(Locator element, boolean shouldCheck) {
+        element.scrollIntoViewIfNeeded();
+        element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        if (shouldCheck && !element.isChecked()) element.check();
+        else if (!shouldCheck && element.isChecked()) element.uncheck();
+    }
+    // Implement standard, defensive clickButton(Locator element) and selectOption(Locator element, String text)
+}
+[engine/UIValidator.java]
+A dedicated engine component containing clean, parameter-driven static assertions. This separates form filling from form validation and allows immediate extensibility by junior team members.
+Example Implementation Standard:
+Java
+public class UIValidator {
+    public static void verifyText(Locator element, String expectedText) {
+        element.scrollIntoViewIfNeeded();
+        element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        String actualText = element.innerText();
+        if (!actualText.contains(expectedText)) {
+            throw new AssertionError("Text mismatch! Expected: " + expectedText + " but got: " + actualText);
+        }
+    }
+    public static void verifyAttribute(Locator element, String attributeName, String expectedValue) {
+        element.scrollIntoViewIfNeeded();
+        element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
+        String actualValue = element.getAttribute(attributeName);
+        if (actualValue == null || !actualValue.equals(expectedValue)) {
+            throw new AssertionError("Attribute " + attributeName + " mismatch! Expected: " + expectedValue);
+        }
+    }
+}
+[engine/SimpleFlowRunner.java]
+The central heartbeat of the framework. It accepts a flat parsed List of HOCON step Maps and loops top-to-bottom using a standard, readable Java switch-case statement. It must resolve data via the Smart Filler laws.
+Example Implementation Standard:
+Java
+public class SimpleFlowRunner {
+    private final Page page;
+    private final Map<String, String> finalMergedData; 
+    private final Map<String, Locator> allLocators; 
+
+    public SimpleFlowRunner(Page page, String targetProfile, Map<String, String> gherkinOverrides) {
+        this.page = page;
+        this.allLocators = new java.util.HashMap<>();
+        
+        // 1. Data Layer Merge Priority Law: Global Defaults -> Profile Configs -> Gherkin Table Overrides
+        this.finalMergedData = new java.util.HashMap<>();
+        this.finalMergedData.putAll(HoconParser.getProfileData("default")); // Load test-data.conf 'default'
+        this.finalMergedData.putAll(HoconParser.getProfileData(targetProfile)); // Override with specific profile
+        this.finalMergedData.putAll(gherkinOverrides); // Ultimate Gherkin overrides
+        
+        // 2. Procedurally load all element maps into one flat lookup dictionary
+        allLocators.putAll(FormLocators.getElements(page));
+        allLocators.putAll(VerificationLocators.getElements(page));
+        allLocators.putAll(SimulatorLocators.getElements(page));
+        allLocators.putAll(DecisionLocators.getElements(page));
+    }
+
+    public void execute(List<Map<String, String>> hoconSteps) {
+        for (Map<String, String> step : hoconSteps) {
+            String action = step.get("action");
+            try {
+                switch (action.toLowerCase()) {
+                    case "fill" -> {
+                        String fieldName = step.get("field");
+                        String value = finalMergedData.get(fieldName);
+                        
+                        // Law 4: The Explicit Skip Token Check
+                        if ("skip".equalsIgnoreCase(value)) { continue; }
+                        // Law 2: Optional Field Null Check
+                        if (value == null) { continue; } 
+                        
+                        Locator element = allLocators.get(fieldName);
+                        // Law 3: Explicit UI Regression Enforcement
+                        if (element == null || !element.isVisible()) {
+                            throw new RuntimeException("UI REGRESSION: Field '" + fieldName + "' is missing from UI!");
+                        }
+                        UIAction.fillInput(element, value);
+                    }
+                    case "click" -> {
+                        String targetButton = step.get("target");
+                        UIAction.clickButton(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(targetButton)));
+                    }
+                    case "verifytext" -> {
+                        UIValidator.verifyText(allLocators.get(step.get("field")), step.get("expected"));
+                    }
+                    case "verifyattribute" -> {
+                        UIValidator.verifyAttribute(allLocators.get(step.get("field")), step.get("attribute"), step.get("expected"));
+                    }
+                    case "execute" -> {
+                        handleComplexCommand(step.get("command"));
+                    }
+                    default -> throw new IllegalArgumentException("Unsupported action keyword: " + action);
+                }
+            } catch (Exception e) {
+                System.err.println("❌ ERROR OCCURRED AT HOCON STEP: " + step);
+                throw e;
+            }
+        }
+    }
+    
+    private void handleComplexCommand(String command) {
+        if ("captureProveAuthUrl".equals(command)) { NetworkUtil.captureUrl(page); }
+        else if ("openAuthUrlInNewTab".equals(command)) { WebUtil.openNewTab(page); }
+        else if ("switchToMainTab".equals(command)) { WebUtil.returnToMain(page); }
+    }
+}
+[util/ Technical Operations Classes]
+Provide clear boilerplate implementations utilizing native Playwright logic:
+WebUtil: Methods for handling temporary browser elements and tabs.
+openNewTab(Page page): Uses Playwright page contexts to provision a new workspace view, loads target links, and switches active session tracking.
+NetworkUtil: Methods for background API scraping.
+captureUrl(Page page): Implements standard page.waitForResponse to intercept network traffic matching a target endpoint string, parses the payload string using JsonPath to extract a token URL, and holds it in a scenario state context variable.
+[steps/ExecutionSteps.java]
+The basic Cucumber step definition gluing Gherkin to our new engine.
+Example Implementation Standard:
+Java
+public class ExecutionSteps {
+    @When("the user runs the application flow sequence {string} using data profile {string} with overrides:")
+    public void runDeclarativeFlow(String flowConfigName, String profileName, DataTable dataTable) {
+        Map<String, String> overrides = dataTable.asMap(String.class, String.class);
+        List<Map<String, String>> parsedHoconSteps = HoconParser.loadFlow(flowConfigName);
+        
+        SimpleFlowRunner runner = new SimpleFlowRunner(page, profileName, overrides);
+        runner.execute(parsedHoconSteps);
+    }
+}
+SECTION 3: DECLARED CONFIGURATION SPECIFICATIONS
+A. Inheritance-Based Data Profiles (test-data.conf)
+Code snippet
+default {
+  firstName = "John"
+  lastName = "Doe"
+  ssn = "666001111"
+  income = "85000"
+  phone = "5550100"
+  city = "StandardVille"
+  memberId = null
+}
+
+Approve {
+  phone = "1234"
+  city = "fakedecision"
+}
+
+Approve_PCO {
+  phone = "3456"
+  city = "nocheck"
+}
+
+Fraud_pend {
+  phone = "6789"
+  city = "fraud"
+}
+B. Example HOCON Flow Layout Templates
+prequal.conf:
+Code snippet
+steps = [
+  { action: "fill", field: "firstName" },
+  { action: "fill", field: "income" },
+  { action: "click", target: "Check My Rate" },
+  { action: "verifyText", field: "prequalHeader", expected: "Your Pre-Qualified Offers" },
+  { action: "verifyAttribute", field: "cardArtImage", attribute: "src", expected: "blue-cash-variant.png" },
+  { action: "click", target: "Accept Offer" }
+]
+flow5.conf: Demonstrate extreme granularity by placing memberId as step #1.
+Code snippet
+steps = [
+  { action: "fill", field: "memberId" },
+  { action: "fill", field: "firstName" },
+  { action: "click", target: "Continue" }
+]
+C. Example Gherkin Cucumber Feature File
+Generate an application_flows.feature example demonstrating Law 4 (The Skip Token).
+Gherkin
+Scenario: Verify dynamic flow execution with randomized prefill skip
+  When the user runs the application flow sequence "prequal" using data profile "Approve" with overrides:
+    | firstName | skip |
+    | income    | 120000 |
+Generate the complete, robust, production-ready Java 17 codebase and configuration files adhering strictly to these specifications.
